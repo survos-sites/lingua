@@ -3,7 +3,6 @@
     "name": "survos-sites/translation-server",
     "description": "Lingua Translation Server",
     "license": "proprietary",
-    "minimum-stability": "dev",
     "prefer-stable": true,
     "require": {
         "php": "^8.5",
@@ -142,8 +141,7 @@
     },
     "extra": {
         "symfony": {
-            "allow-contrib": "true",
-            "require": "^8.2"
+            "allow-contrib": "true"
         }
     },
     "require-dev": {
