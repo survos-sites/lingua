@@ -5648,16 +5648,16 @@
         },
         {
             "name": "survos/translator-bundle",
-            "version": "2.45.44",
+            "version": "2.46.9",
             "source": {
                 "type": "git",
                 "url": "https://github.com/survos/translator-bundle.git",
-                "reference": "aa91ab942e879796fdfde2489060bcf9db8d5588"
+                "reference": "aae53d710de02ea1ca75106cdf5844275e2e3801"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/survos/translator-bundle/zipball/aa91ab942e879796fdfde2489060bcf9db8d5588",
-                "reference": "aa91ab942e879796fdfde2489060bcf9db8d5588",
+                "url": "https://api.github.com/repos/survos/translator-bundle/zipball/aae53d710de02ea1ca75106cdf5844275e2e3801",
+                "reference": "aae53d710de02ea1ca75106cdf5844275e2e3801",
                 "shasum": ""
             },
             "require": {
@@ -5695,7 +5695,7 @@
             "description": "Engine-agnostic translation client bundle (Symfony 7.3 / PHP 8.4) with LibreTranslate adapter and optional caching.",
             "support": {
                 "issues": "https://github.com/survos/translator-bundle/issues",
-                "source": "https://github.com/survos/translator-bundle/tree/2.45.44"
+                "source": "https://github.com/survos/translator-bundle/tree/2.46.9"
             },
             "funding": [
                 {
@@ -5703,8 +5703,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-11-12T22:19:47+00:00",
-            "published-time": "2026-11-12T22:20:32+00:00"
+            "time": "2026-11-30T14:58:45+00:00",
+            "published-time": "2026-11-30T15:04:34+00:00"
         },
         {
             "name": "survos/workflow-extras-bundle",
