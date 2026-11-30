@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "90a3f8accacf98af4c9dc849e7f6d657",
+    "content-hash": "57ff390b58323af8786e3835df376177",
     "packages": [
         {
             "name": "api-platform/core",
@@ -1791,54 +1791,6 @@
             ],
             "time": "2026-11-22T16:52:20+00:00",
             "published-time": "2026-11-22T22:05:57+00:00"
-        },
-        {
-            "name": "fguillot/json-rpc",
-            "version": "v1.5.1",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/matasarei/json-rpc.git",
-                "reference": "f0785a203e2fd8a77b687c0400362ecb8ee7a659"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/matasarei/json-rpc/zipball/f0785a203e2fd8a77b687c0400362ecb8ee7a659",
-                "reference": "f0785a203e2fd8a77b687c0400362ecb8ee7a659",
-                "shasum": ""
-            },
-            "require": {
-                "ext-json": "*",
-                "php": ">=8.0",
-                "psr/log": "^1.1 || ^2.0 || ^3.0"
-            },
-            "require-dev": {
-                "phpstan/phpstan": "^2.1",
-                "phpunit/phpunit": "^9.6",
-                "squizlabs/php_codesniffer": "^3.9"
-            },
-            "type": "library",
-            "autoload": {
-                "psr-4": {
-                    "JsonRPC\\": "src/JsonRPC/"
-                }
-            },
-            "notification-url": "https://packagist.org/downloads/",
-            "license": [
-                "MIT"
-            ],
-            "authors": [
-                {
-                    "name": "Frédéric Guillot"
-                }
-            ],
-            "description": "Simple JSON-RPC client/server library that just works",
-            "homepage": "https://github.com/matasarei/json-rpc",
-            "support": {
-                "issues": "https://github.com/matasarei/json-rpc/issues",
-                "source": "https://github.com/matasarei/json-rpc/tree/v1.5.1"
-            },
-            "time": "2026-10-26T09:25:09+00:00",
-            "published-time": "2026-10-26T09:25:55+00:00"
         },
         {
             "name": "guzzlehttp/guzzle",
