@@ -17,8 +17,8 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  *   native/libbergamot_bridge.dylib          the C bridge
  *   native/libeuronano-qvac-10.0.0.dylib     the runtime
  *   models/euronano-native/<variant>/xx-en/  model.intgemm.alphas.bin and vocab.spm
- * Where they are missing (production today: the bridge is only built for macOS arm64) available() is false and nothing
- * else here may be called. Under a web server PHP also needs ffi.enable=1 (see php.ini).
+ * On Linux the same files are .so, built into the lingua image (docker/bergamot). Where they are missing available()
+ * is false and nothing else here may be called. Under a web server PHP also needs ffi.enable=1 (see php.ini).
  */
 final class BergamotBridge
 {
@@ -146,12 +146,18 @@ final class BergamotBridge
 
     private function bridgePath(): string
     {
-        return $this->home . '/native/libbergamot_bridge.dylib';
+        return $this->home . '/native/libbergamot_bridge.' . self::libraryExtension();
     }
 
     private function runtimePath(): string
     {
-        return $this->home . '/native/libeuronano-qvac-10.0.0.dylib';
+        return $this->home . '/native/libeuronano-qvac-10.0.0.' . self::libraryExtension();
+    }
+
+    /** ai-tools builds .dylib on macOS; the lingua image (docker/bergamot) builds .so on Linux. */
+    private static function libraryExtension(): string
+    {
+        return \PHP_OS_FAMILY === 'Darwin' ? 'dylib' : 'so';
     }
 
     private function modelDir(): string

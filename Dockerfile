@@ -1,6 +1,8 @@
 # syntax=docker/dockerfile:1.7
 
 # Pin the FrankenPHP 1.13 security release; rebuild with --pull for PHP image updates.
+# PHP 8.6 (FrankenPHP 1.13.6) is blocked by the PECL redis release, which does not compile against 8.6 (2026-11-30:
+# INI_INT/INI_STR were removed); install-php-extensions below fails on it.
 ARG FRANKENPHP_VERSION=1.13.1
 ARG PHP_VERSION=8.5
 
@@ -30,10 +32,12 @@ WORKDIR /app
 #   sodium    - lingua's own require; Symfony's secrets vault uses it.
 # openssh-client: App\Service\EngineScaling\SshEngineScaler (restricted forced-command key; see
 # docs/libretranslate-autoscaling.md). Needed only when ENGINE_AUTOSCALE_ENABLED=1.
-RUN apt-get update && apt-get install -y --no-install-recommends openssh-client \
+# libc++1, libc++abi1: the native EuroNano bridge (see the bergamot stage) links clang's C++ library.
+RUN apt-get update && apt-get install -y --no-install-recommends openssh-client libc++1 libc++abi1 \
     && rm -rf /var/lib/apt/lists/*
 
 RUN install-php-extensions \
+        ffi \
         intl \
         opcache \
         pdo_pgsql \
@@ -47,6 +51,44 @@ RUN install-php-extensions \
 
 COPY Caddyfile /etc/caddy/Caddyfile
 COPY docker/php.ini $PHP_INI_DIR/conf.d/app.ini
+
+# ---- bergamot: the native EuroNano engine (App\Translation\BergamotBridge), opt-in as `euronano-native`.
+# Compiles the C bridge and fetches QVAC's runtime and the Base xx-en model, all checksum-pinned. Only /opt/bergamot
+# ships; clang and the downloads stay here. See docker/bergamot/README.md.
+FROM base AS bergamot
+
+ARG TARGETARCH
+ARG QVAC_NMT_VERSION=10.0.0
+ARG QVAC_RUNTIME_SHA256_AMD64=496d26e21e213f05150039024d189a56f174692ae8bff7cef6a54331e7105cc6
+ARG QVAC_RUNTIME_SHA256_ARM64=bcbca75b18fb6fcdad9c8fc68a9ef57cfe8e5dbc4aadee7d866544a5ec649e49
+ARG EURONANO_REVISION=3a5e1e4e2f7001ff5cfd79785bef03cf19281b73
+ARG EURONANO_MODEL_SHA256=50f86c092f4c55055eab7c9052e3c952d38ef601d906d375e6245c0ba129fc2b
+ARG EURONANO_VOCAB_SHA256=772276ad54e95628b7ded9a835b6a9eaf08e76b8e754bc57b99bf1cd3d99c138
+
+RUN apt-get update && apt-get install -y --no-install-recommends clang libc++-dev libc++abi-dev curl ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY docker/bergamot /tmp/bergamot
+RUN set -eu; \
+    case "${TARGETARCH:-amd64}" in \
+        amd64) platform=linux-x64; runtime_sha=$QVAC_RUNTIME_SHA256_AMD64 ;; \
+        arm64) platform=linux-arm64; runtime_sha=$QVAC_RUNTIME_SHA256_ARM64 ;; \
+        *) echo "no QVAC runtime for $TARGETARCH" >&2; exit 1 ;; \
+    esac; \
+    home=/opt/bergamot; models=$home/models/euronano-native/base/xx-en; \
+    mkdir -p $home/native $models; \
+    clang++ -std=c++17 -O3 -stdlib=libc++ -shared -fPIC /tmp/bergamot/bergamot_bridge.cpp -ldl -o $home/native/libbergamot_bridge.so; \
+    curl -fsSL "https://registry.npmjs.org/@qvac/translation-nmtcpp/-/translation-nmtcpp-${QVAC_NMT_VERSION}.tgz" \
+        | tar -xz -C /tmp "package/prebuilds/$platform/qvac__translation-nmtcpp.bare"; \
+    mv "/tmp/package/prebuilds/$platform/qvac__translation-nmtcpp.bare" $home/native/libeuronano-qvac-${QVAC_NMT_VERSION}.so; \
+    hf="https://huggingface.co/qvac/TranslatePsy-EuroNano/resolve/$EURONANO_REVISION/xx-en/Base/intgemm"; \
+    curl -fsSL "$hf/model.intgemm.alphas.bin" -o $models/model.intgemm.alphas.bin; \
+    curl -fsSL "$hf/vocab.spm" -o $models/vocab.spm; \
+    printf '%s  %s\n' "$runtime_sha" $home/native/libeuronano-qvac-${QVAC_NMT_VERSION}.so \
+        "$EURONANO_MODEL_SHA256" $models/model.intgemm.alphas.bin \
+        "$EURONANO_VOCAB_SHA256" $models/vocab.spm | sha256sum -c -; \
+    cp /tmp/bergamot/LICENSE.qvac $home/; \
+    rm -rf /tmp/package /tmp/bergamot
 
 # ---- build: composer + asset-mapper. Needs the full toolchain but none of it
 # ships in the final image. No Node/npm stage -- asset-mapper compiles
@@ -97,6 +139,9 @@ FROM base AS prod
 ENV APP_ENV=prod APP_DEBUG=0
 
 COPY --from=build --chown=www-data:www-data /app /app
+COPY --from=bergamot /opt/bergamot /opt/bergamot
+# A real environment variable outranks .env's local default (../ai-tools/var), which is right here: this is image layout.
+ENV BERGAMOT_HOME=/opt/bergamot
 
 EXPOSE 80
 
