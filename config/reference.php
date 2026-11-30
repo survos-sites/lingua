@@ -2291,14 +2291,14 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         ttl?: int|Param, // Default TTL (seconds) for cached translations. 0 = no expiration. // Default: 0
  *     },
  *     engines?: array<string, array{ // Default: []
- *         type?: "libre"|"bing"|"deepl"|"google"|"bergamot"|Param, // Provider. API key is REQUIRED for deepl/google/bing; optional for libre. "bergamot" runs a model in this process and needs "home".
+ *         type?: "libre"|"bing"|"deepl"|"google"|"lecto"|"bergamot"|Param, // Provider. API key is REQUIRED for deepl/google/bing/lecto; optional for libre. "bergamot" runs a model in this process and needs "home".
  *         home?: scalar|Param|null, // bergamot: directory holding native/ (the C bridge and the runtime library) and models/. // Default: null
  *         variant?: "tiny"|"base"|"base-memory"|Param, // bergamot: model size. Install models with `bin/console translator:models --install`. // Default: "base"
  *         fallback?: scalar|Param|null, // bergamot: name of another configured engine that takes what cannot be translated in-process (model not installed here, pair not covered, text refused). // Default: null
  *         base_uri?: scalar|Param|null, // Optional. If null, sensible defaults are used for deepl/google/bing; for self-hosted LibreTranslate, set your host. // Default: null
  *         api_key?: scalar|Param|null, // Provider API key (use env vars like %env(DEEPL_API_KEY)%). Required for deepl/google/bing; optional for libre. // Default: null
  *         region?: scalar|Param|null, // Some providers (e.g. Bing) require a region (e.g. "global"). // Default: null
- *         plan?: scalar|Param|null, // For DeepL: "free" or "pro". Determines default host if base_uri is not set. // Default: null
+ *         plan?: scalar|Param|null, // DeepL: "free" or "pro" (picks the host when base_uri is not set). Lecto: payg, flexible, sandbox, growth or business (sets the characters per request). // Default: null
  *     }>,
  * }
  * @psalm-type SurvosLinguaConfig = array{

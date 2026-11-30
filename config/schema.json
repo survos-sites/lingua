@@ -12005,6 +12005,7 @@
                                                 "bing",
                                                 "deepl",
                                                 "google",
+                                                "lecto",
                                                 "bergamot"
                                             ]
                                         },
@@ -12012,7 +12013,7 @@
                                             "$ref": "#/$defs/types/param"
                                         }
                                     ],
-                                    "description": "Provider. API key is REQUIRED for deepl/google/bing; optional for libre. \"bergamot\" runs a model in this process and needs \"home\"."
+                                    "description": "Provider. API key is REQUIRED for deepl/google/bing/lecto; optional for libre. \"bergamot\" runs a model in this process and needs \"home\"."
                                 },
                                 "home": {
                                     "$ref": "#/$defs/types/scalar",
@@ -12058,12 +12059,12 @@
                                 "plan": {
                                     "$ref": "#/$defs/types/scalar",
                                     "default": null,
-                                    "description": "For DeepL: \"free\" or \"pro\". Determines default host if base_uri is not set."
+                                    "description": "DeepL: \"free\" or \"pro\" (picks the host when base_uri is not set). Lecto: payg, flexible, sandbox, growth or business (sets the characters per request)."
                                 }
                             },
                             "additionalProperties": false
                         },
-                        "description": "Configure one or more named engines. Examples (commented-out):\n\n  survos_translator:\n    default_engine: libre_local\n    engines:\n      # LibreTranslate (no API key required by default)\n      # libre_local:\n      #   type: libre\n      #   base_uri: 'http://localhost:5000'\n      #   api_key: null\n\n      # DeepL (API key REQUIRED; host inferred from plan when base_uri is omitted)\n      # deepl_free:\n      #   type: deepl\n      #   plan: free            # or \"pro\"\n      #   api_key: '%env(DEEPL_API_KEY)%'\n\n      # Google Cloud Translate (API key REQUIRED; host inferred when base_uri is omitted)\n      # google:\n      #   type: google\n      #   api_key: '%env(GOOGLE_TRANSLATE_KEY)%'\n\n      # Bing (API key REQUIRED; region often required; host can be inferred in the engine)\n      # bing_global:\n      #   type: bing\n      #   region: 'global'\n      #   api_key: '%env(BING_TRANSLATOR_KEY)%'\n\n      # Bergamot models inside this PHP process, through FFI (survos/bergamot): no HTTP. Used when the models are\n      # installed on this machine and cover the language pair; everything else goes to `fallback`.\n      # euronano:\n      #   type: bergamot\n      #   home: '%env(resolve:BERGAMOT_HOME)%'   # holds native/ and models/\n      #   fallback: libre_local"
+                        "description": "Configure one or more named engines. Examples (commented-out):\n\n  survos_translator:\n    default_engine: libre_local\n    engines:\n      # LibreTranslate (no API key required by default)\n      # libre_local:\n      #   type: libre\n      #   base_uri: 'http://localhost:5000'\n      #   api_key: null\n\n      # DeepL (API key REQUIRED; host inferred from plan when base_uri is omitted)\n      # deepl_free:\n      #   type: deepl\n      #   plan: free            # or \"pro\"\n      #   api_key: '%env(DEEPL_API_KEY)%'\n\n      # Google Cloud Translate (API key REQUIRED; host inferred when base_uri is omitted)\n      # google:\n      #   type: google\n      #   api_key: '%env(GOOGLE_TRANSLATE_KEY)%'\n\n      # Lecto (API key REQUIRED; plan sets the characters packed into each request)\n      # lecto:\n      #   type: lecto\n      #   plan: business        # payg | flexible | sandbox | growth | business\n      #   api_key: '%env(LECTO_API_KEY)%'\n\n      # Bing (API key REQUIRED; region often required; host can be inferred in the engine)\n      # bing_global:\n      #   type: bing\n      #   region: 'global'\n      #   api_key: '%env(BING_TRANSLATOR_KEY)%'\n\n      # Bergamot models inside this PHP process, through FFI (survos/bergamot): no HTTP. Used when the models are\n      # installed on this machine and cover the language pair; everything else goes to `fallback`.\n      # euronano:\n      #   type: bergamot\n      #   home: '%env(resolve:BERGAMOT_HOME)%'   # holds native/ and models/\n      #   fallback: libre_local"
                     }
                 },
                 "additionalProperties": false

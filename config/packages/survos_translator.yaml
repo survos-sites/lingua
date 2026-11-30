@@ -9,6 +9,10 @@ survos_translator:
       type: deepl
       plan: free # sets  base_uri: 'https://api.deepl.com'
       api_key: '%env(resolve:DEEPL_API_KEY)%'
+    lecto: &lecto
+      type: lecto
+      plan: payg # payg | flexible | sandbox | growth | business -- sets characters per request
+      api_key: '%env(default::LECTO_API_KEY)%'
 
 when@dev:
   parameters:
@@ -19,6 +23,7 @@ when@dev:
     engines:
       libre: *libre
       deepl: *deepl
+      lecto: *lecto
       euronano:
         type: libre
         base_uri: '%env(resolve:EURONANO_HOST)%'
