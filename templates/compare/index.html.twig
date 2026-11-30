@@ -1,0 +1,93 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Compare engines{% endblock %}
+
+{% block body %}
+    <div class="d-flex align-items-center flex-wrap gap-2 mb-3">
+        <h1 class="h2 m-0">Compare engines</h1>
+        <span class="text-secondary">Strings that two or more engines translated into the same locale, newest first.</span>
+    </div>
+
+    <form method="get" class="card card-body mb-3">
+        <div class="row g-2 align-items-end">
+            <div class="col-auto">
+                <label class="form-label" for="cmp-sl">From</label>
+                <select id="cmp-sl" name="sourceLocale" class="form-select">
+                    <option value="">any</option>
+                    {% for l in sourceLocales %}<option value="{{ l }}" {{ l == filters.sourceLocale ? 'selected' }}>{{ l }} · {{ l|language_name }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="col-auto">
+                <label class="form-label" for="cmp-tl">To</label>
+                <select id="cmp-tl" name="targetLocale" class="form-select">
+                    <option value="">any</option>
+                    {% for l in targetLocales %}<option value="{{ l }}" {{ l == filters.targetLocale ? 'selected' }}>{{ l }} · {{ l|language_name }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="col-auto">
+                <div class="form-label">Engines <span class="text-secondary small">(none = all)</span></div>
+                <div>
+                    {% for engine in allEngines %}
+                        <label class="form-check form-check-inline mb-0">
+                            <input class="form-check-input" type="checkbox" name="engines[]" value="{{ engine }}" {{ engine in filters.engines ? 'checked' }}>
+                            <span class="form-check-label"><twig:EngineBadge :engine="engine"/></span>
+                        </label>
+                    {% endfor %}
+                </div>
+            </div>
+            <div class="col">
+                <label class="form-label" for="cmp-q">Source text contains</label>
+                <input id="cmp-q" type="search" name="q" value="{{ filters.q }}" class="form-control">
+            </div>
+            <div class="col-auto">
+                <button class="btn btn-primary">Filter</button>
+                <a class="btn btn-link" href="{{ path('app_compare') }}">Reset</a>
+            </div>
+        </div>
+    </form>
+
+    {% if rows is empty %}
+        <div class="empty">
+            <p class="empty-title">Nothing to compare</p>
+            <p class="empty-subtitle text-secondary">No string has finished translations from two of the selected engines for this pair.</p>
+        </div>
+    {% else %}
+        <div class="card">
+            <div class="table-responsive">
+                <table class="table table-vcenter card-table">
+                    <thead>
+                    <tr>
+                        <th style="min-width: 16rem">Source</th>
+                        {% for engine in columns %}<th><twig:EngineBadge :engine="engine" :link="true"/></th>{% endfor %}
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {% for row in rows %}
+                        <tr>
+                            <td class="align-top">
+                                <div class="small mb-1">
+                                    <code>{{ row.source.locale }}</code> → <code>{{ row.targetLocale }}</code>
+                                    {% if row.allAgree %}<span class="badge bg-green-lt ms-1" title="Every engine returned the same text">all agree</span>{% endif %}
+                                </div>
+                                <a href="{{ path('app_source', {hash: row.source.hash}) }}" class="text-reset">{{ row.source.text }}</a>
+                            </td>
+                            {% include 'compare/_row_cells.html.twig' %}
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="card-footer d-flex align-items-center">
+                <span class="text-secondary">Page {{ page }}</span>
+                <ul class="pagination m-0 ms-auto">
+                    <li class="page-item {{ page <= 1 ? 'disabled' }}">
+                        <a class="page-link" href="{{ path('app_compare', filters|merge({page: page - 1})) }}">‹ Newer</a>
+                    </li>
+                    <li class="page-item {{ not hasNext ? 'disabled' }}">
+                        <a class="page-link" href="{{ path('app_compare', filters|merge({page: page + 1})) }}">Older ›</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    {% endif %}
+{% endblock %}

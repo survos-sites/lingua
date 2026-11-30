@@ -1,0 +1,15 @@
+{# One cell per engine column for a ComparisonRow: `row`, `columns`. #}
+{% for engine in columns %}
+    {% set t = row.targets[engine] ?? null %}
+    <td class="align-top" style="min-width: 14rem">
+        {% if t %}
+            <div>{{ t.targetText ?? '' }}</div>
+            <div class="small mt-1">
+                {% if t.marking != 't' %}<twig:StatusBadge :marking="t.marking"/>{% endif %}
+                {% if t.pivotLocale %}<span class="badge bg-secondary-lt" title="Translated via {{ t.pivotLocale }}">via {{ t.pivotLocale }}</span>{% endif %}
+            </div>
+        {% else %}
+            <span class="text-secondary">–</span>
+        {% endif %}
+    </td>
+{% endfor %}

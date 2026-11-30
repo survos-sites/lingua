@@ -1,0 +1,7 @@
+{% props marking %}
+{% set status = target_status(marking) %}
+{% if status %}
+    <span class="badge bg-{{ status.color }}-lt" title="{{ status.description }}">{{ status.label }}</span>
+{% else %}
+    <span class="badge bg-red-lt" title="Unknown marking">{{ marking ?? '?' }}</span>
+{% endif %}

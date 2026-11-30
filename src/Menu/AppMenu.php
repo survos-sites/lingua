@@ -2,7 +2,9 @@
 
 namespace App\Menu;
 
-use App\Workflow\TargetWorkflowInterface;
+use App\Service\Compare\EngineComparison;
+use App\Service\TranslationEngineCatalog;
+use App\Workflow\TargetStatus;
 use Survos\FieldBundle\Enum\Purpose;
 use Survos\FieldBundle\Registry\EntityMetaRegistry;
 use Survos\FieldBundle\Registry\RouteMetaRegistry;
@@ -25,6 +27,7 @@ final class AppMenu
         private EntityMetaRegistry $entityMetaRegistry,
         private RouteMetaRegistry $routeMetaRegistry,
         private Security $security,
+        private TranslationEngineCatalog $engineCatalog,
         protected readonly ?RouterInterface $router = null,
         protected readonly ?RouteAliasService $routeAliasService = null,
         protected readonly ?IconService $iconService = null,
@@ -48,6 +51,7 @@ final class AppMenu
 
         $this->add($menu, 'app_dashboard', label: 'Dashboard', icon: 'dashboard');
         $this->add($menu, 'app_translate', label: 'Translate', icon: 'language');
+        $this->add($menu, 'app_compare', label: 'Compare engines', icon: 'tabler:columns');
 
         $browseMenu = $this->addSubmenu($menu, 'Browse', icon: 'list');
         foreach ($this->entityMetaRegistry->getByGroup('Translation') as $entityMeta) {
@@ -67,12 +71,12 @@ final class AppMenu
 
         $targetsMenu = $this->addSubmenu($browseMenu, 'Targets by State', icon: 'workflow');
         $this->add($targetsMenu, 'app_browse_target', label: 'All Targets');
-        foreach (TargetWorkflowInterface::PLACES as $place) {
-            $this->add($targetsMenu, 'app_browse_target', ['marking' => $place], label: $place);
+        foreach (TargetStatus::cases() as $status) {
+            $this->add($targetsMenu, 'app_browse_target', ['marking' => $status->value], label: ucfirst($status->label()));
         }
 
         $engineMenu = $this->addSubmenu($browseMenu, 'Targets by Engine', icon: 'settings');
-        foreach (['libre', 'bing'] as $engine) {
+        foreach (EngineComparison::order($this->engineCatalog->names()) as $engine) {
             $this->add($engineMenu, 'app_browse_target', ['engine' => $engine], label: ucfirst($engine));
         }
     }

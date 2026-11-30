@@ -7,6 +7,10 @@ use App\Entity\Target;
 use App\Form\TranslationPayloadFormType;
 use App\Repository\SourceRepository;
 use App\Repository\TargetRepository;
+use App\Service\Compare\EngineComparison;
+use App\Service\Stats\TranslationStatsProvider;
+use App\Service\TranslationEngineCatalog;
+use App\Workflow\TargetStatus;
 use App\Workflow\TargetWorkflowInterface;
 use Doctrine\ORM\EntityManagerInterface;
 use Survos\CoreBundle\Service\SurvosUtils;
@@ -27,8 +31,6 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Contracts\Cache\CacheInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Symfony\Contracts\Translation\LocaleAwareInterface;
-use Symfony\UX\Chartjs\Builder\ChartBuilderInterface;
-use Symfony\UX\Chartjs\Model\Chart;
 use Vanderlee\Sentence\Sentence;
 
 
@@ -39,7 +41,6 @@ final class AppController extends AbstractController
         private SourceRepository                              $sourceRepository,
         private TargetRepository                              $targetRepository,
         private EntityManagerInterface                        $entityManager,
-        private ChartBuilderInterface                         $chartBuilder,
         #[Autowire('%kernel.enabled_locales%')] private array $enabledLocales,
     )
     {
@@ -102,59 +103,6 @@ final class AppController extends AbstractController
 
 
 
-    private function createChart(array $data, int $size = 40): Chart
-    {
-        // map marking code -> color
-        $colorMap = [
-            't'     => 'rgb(25, 135, 84)',   // translated (green)
-            'u'     => 'rgb(255, 193, 7)',   // untranslated/queued (yellow)
-            'i'     => 'rgb(220, 53, 69)',   // identical / error (red)
-            'total' => 'rgba(108,117,125,0.4)',
-        ];
-
-        // drop "total" & zeros
-        $filtered = array_filter(
-            $data,
-            static fn (int|float $value, string $key) => $value > 0 && $key !== 'total',
-            ARRAY_FILTER_USE_BOTH
-        );
-
-        if (!$filtered) {
-            $filtered = ['u' => 1];
-        }
-
-        $labels = array_keys($filtered);
-        $values = array_values($filtered);
-        $colors = array_map(
-            static fn (string $label) => $colorMap[$label] ?? $colorMap['total'],
-            $labels
-        );
-
-        $chart = $this->chartBuilder->createChart(Chart::TYPE_PIE);
-
-        // 🟢 THIS is what controls pixel size in UX-Chartjs
-//        $chart->setMaxSize($size, $size);
-
-        $chart->setData([
-            'labels'   => $labels,
-            'datasets' => [[
-                'borderWidth'     => 0,
-                'backgroundColor' => $colors,
-                'data'            => $values,
-            ]],
-        ]);
-
-        $chart->setOptions([
-            'responsive'        => true,   // let it respect maxSize / container
-            'maintainAspectRatio' => true,
-            'plugins'           => [
-                'legend' => ['display' => false],
-            ],
-        ]);
-
-        return $chart;
-    }
-
     #[Route('/', name: 'app_homepage')]
     public function home(): Response
     {
@@ -165,98 +113,28 @@ final class AppController extends AbstractController
 
     #[Route('/dashboard', name: 'app_dashboard')]
     #[Route('/admin/charts', name: 'admin_app_charts')]
-    public function charts(): Response
+    public function charts(
+        TranslationStatsProvider $statsProvider,
+        TranslationEngineCatalog $engineCatalog,
+        #[MapQueryParameter] bool $refresh = false,
+    ): Response
     {
-        // entity counts (unchanged)
-        $counts = [];
-        foreach ([Source::class, Target::class] as $class) {
-            $counts[$class] = [
-                'count' => $this->entityManager->getRepository($class)->count([]),
-            ];
-        }
+        $stats = $statsProvider->get($refresh);
 
-        // base structure for all markings + total
-        $markingKeys  = ['t', 'u', 'i'];
-        $emptyMarking = array_fill_keys($markingKeys, 0);
-        $emptyMarking['total'] = 0;
-
-        // overall totals across all language pairs
-        $overall = $emptyMarking;
-
-        // matrix[sourceLocale][targetLocale][marking|total]
-        $grid = [];
-        foreach ($this->enabledLocales as $sourceLocale) {
-            $grid[$sourceLocale] = [];
-            foreach ($this->enabledLocales as $targetLocale) {
-                $grid[$sourceLocale][$targetLocale] = $emptyMarking;
+        // Configured engines with no rows yet still get a card, so "deepl: 0" is visible
+        // rather than the engine silently missing.
+        $engines = $stats->engines();
+        foreach ($engineCatalog->names() as $name) {
+            if (!in_array($name, $engines, true)) {
+                $engines[] = $name;
             }
         }
-
-        // fetch grouped counts (source.locale, targetLocale, marking)
-        $results = $this->targetRepository->createQueryBuilder('t')
-            ->join('t.source', 's')
-            ->groupBy('t.targetLocale', 't.marking', 's.locale')
-            ->select('t.targetLocale AS targetLocale, t.marking AS marking, s.locale AS sourceLocale, COUNT(t) AS count')
-            ->getQuery()
-            ->getArrayResult();
-
-        foreach ($results as $row) {
-            $sourceLocale = $row['sourceLocale'];
-            $targetLocale = $row['targetLocale'];
-            $marking      = $row['marking'];
-            $count        = (int) $row['count'];
-
-            // ignore anything outside the configured locale list
-            if (!isset($grid[$sourceLocale][$targetLocale])) {
-                continue;
-            }
-
-            $overall[$marking]      = ($overall[$marking] ?? 0) + $count;
-            $overall['total']       += $count;
-
-            $grid[$sourceLocale][$targetLocale][$marking] =
-                ($grid[$sourceLocale][$targetLocale][$marking] ?? 0) + $count;
-            $grid[$sourceLocale][$targetLocale]['total']  += $count;
-        }
-
-        // build global chart
-
-        // build per-cell charts only where there is data
-        $globalCharts['marking'] = [
-            'data'  => $overall,
-            'chart' => $this->createChart($overall, 80),   // e.g. 80px
-        ];
-
-        $charts = [];
-        foreach ($grid as $sourceLocale => $targets) {
-            foreach ($targets as $targetLocale => $stats) {
-                if (($stats['total'] ?? 0) > 0) {
-                    $sliceData = $stats;
-                    unset($sliceData['total']);
-
-                    // tiny pair charts, e.g. 40px
-                    $charts[$sourceLocale][$targetLocale] = $this->createChart($sliceData, 40);
-                }
-            }
-        }
-        $recent = $this->entityManager
-            ->getRepository(Source::class)
-            ->findBy([],
-                [
-//                    'createdAt' => 'DESC'
-                ],
-                4);
 
         return $this->render('app/dashboard.html.twig', [
-            'counts'        => $counts,
-            'grid'          => $grid,
-            'results'       => $results,
-            'recent'        => $recent,
-            'charts'        => $charts,
-            'globalCharts'  => $globalCharts,
-            'recentTargets' => $this->entityManager
-                ->getRepository(Target::class)
-                ->findBy(['source' => $recent], limit: 10),
+            'stats' => $stats,
+            'engines' => EngineComparison::order($engines),
+            'pairEngines' => EngineComparison::order($stats->engines()),
+            'statuses' => TargetStatus::cases(),
         ]);
     }
 
@@ -297,17 +175,25 @@ final class AppController extends AbstractController
         tags: ['translation', 'browse']
     )]
     public function browseTarget(
+        Request $request,
+        TranslationStatsProvider $statsProvider,
         ?string $marking=null,
         #[MapQueryParameter] int $limit = 500,
         #[MapQueryParameter] ?string $engine=null,
         #[MapQueryParameter] ?string $targetLocale=null,
+        #[MapQueryParameter] ?string $sourceLocale=null,
         #[MapQueryParameter] ?string $q=null,
         #[MapQueryParameter] ?string $key=null,
         #[MapQueryParameter] ?string $sourceKey=null,
     ): Response
     {
+        // The filter form submits ?marking=; the menu links use the /target/{marking} path.
+        $marking = $marking ?: ($request->query->getString('marking') ?: null);
+        $limit = max(1, min($limit, 2000));
+
         $qb = $this->targetRepository->createQueryBuilder('t');
-        $qb->join('t.source', 'source');
+        // Fetch-join: the table prints source text and locale on every row.
+        $qb->join('t.source', 'source')->addSelect('source');
         if ($marking) {
             $qb->andWhere('t.marking = :marking')->setParameter('marking', $marking);
         }
@@ -317,8 +203,12 @@ final class AppController extends AbstractController
         if ($targetLocale) {
             $qb->andWhere('t.targetLocale = :targetLocale')->setParameter('targetLocale', $targetLocale);
         }
+        if ($sourceLocale) {
+            $qb->andWhere('source.locale = :sourceLocale')->setParameter('sourceLocale', $sourceLocale);
+        }
         if ($q) {
-            $qb->andWhere('t.targetText LIKE :q')->setParameter('q', $q);
+            $qb->andWhere('(LOWER(t.targetText) LIKE :q OR LOWER(source.text) LIKE :q)')
+                ->setParameter('q', '%'.mb_strtolower(addcslashes($q, '%_\\')).'%');
         }
         if ($key) {
             $qb->andWhere('t.key LIKE :key')->setParameter('key', $key);
@@ -327,15 +217,26 @@ final class AppController extends AbstractController
             $qb->andWhere('source.hash LIKE :sourceKey')->setParameter('sourceKey', $sourceKey);
         }
         $qb->orderBy('t.updatedAt', 'DESC');
-        if ($limit) {
-            $qb->setMaxResults($limit);
+        $qb->setMaxResults($limit);
+
+        $stats = $statsProvider->get();
+        $sourceLocales = $targetLocales = [];
+        foreach ($stats->pairs as $pair) {
+            $sourceLocales[$pair->sourceLocale] = true;
+            $targetLocales[$pair->targetLocale] = true;
         }
+        ksort($sourceLocales);
+        ksort($targetLocales);
 
-        $targets = $qb->getQuery()->getResult();
         return $this->render("app/browse-target.html.twig", [
-            'targets' => $targets,
+            'targets' => $qb->getQuery()->getResult(),
+            'limit' => $limit,
+            'filters' => compact('marking', 'engine', 'sourceLocale', 'targetLocale', 'q'),
+            'engines' => EngineComparison::order($stats->engines()),
+            'sourceLocales' => array_keys($sourceLocales),
+            'targetLocales' => array_keys($targetLocales),
+            'statuses' => TargetStatus::cases(),
         ]);
-
     }
 
     #[Route('/source/{hash}.{_format}', name: 'app_source')]
@@ -349,20 +250,28 @@ final class AppController extends AbstractController
         tags: ['translation']
     )]
     public function source(
+        EngineComparison $comparison,
         ?string $hash,
         string $_format='html'
     ): Response|array
     {
 
-        /** @var Source $source */
+        /** @var Source|null $source */
         $source = $this->sourceRepository->findOneBy(['hash' => $hash]);
+        if (!$source) {
+            throw $this->createNotFoundException(sprintf('No source with hash "%s".', $hash));
+        }
         if ($_format=='json') {
             return $this->json($source->translations);
         }
+        $rows = $comparison->bySourceLocale($source->getTargets());
+
         return [
             'hash' => $hash,
-            'source' => $source];
-
+            'source' => $source,
+            'rows' => $rows,
+            'columns' => $comparison->engines($rows),
+        ];
     }
 
 }

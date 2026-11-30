@@ -81,8 +81,9 @@ class DashboardController extends AbstractDashboardController
     {
         yield MenuItem::linkToDashboard('Dashboard', 'fa fa-home');
         yield MenuItem::linkToRoute('Charts', 'fas fa-list', self::EZ_ROUTE . '_app_charts');
-         yield MenuItem::linkToCrud('Source', 'fas fa-list', Source::class);
-         yield MenuItem::linkToCrud('Target', 'fas fa-list', Target::class);
+        // EasyAdmin 5.10 removed linkToCrud(); menu items now point at the CRUD controller.
+        yield MenuItem::linkTo(SourceCrudController::class, 'Source', 'fas fa-list');
+        yield MenuItem::linkTo(TargetCrudController::class, 'Target', 'fas fa-list');
     }
 
 }

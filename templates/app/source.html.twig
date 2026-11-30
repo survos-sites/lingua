@@ -1,30 +1,62 @@
 {% extends 'base.html.twig' %}
 
+{% block title %}Source {{ hash }}{% endblock %}
+
 {% block body %}
-    <h1>{{ hash }}</h1>
-    {% if source %}
-        <h2><code>{{ source.locale }}</code> {{ source.text }}</h2>
-        <a href="/api/sources/{{ source.hash }}" target="_blank">
-            API {{ source.hash }}
-        </a>
-        <h3>Stored in source</h3>
-        <ul>
+    <div class="mb-3">
+        <div class="text-secondary small mb-1">
+            Source <code>{{ source.hash }}</code> ·
+            <code>{{ source.locale }}</code> {{ source.locale|language_name }} ·
+            <a href="/api/sources/{{ source.hash }}" target="_blank">API</a> ·
+            <a href="{{ path('app_source', {hash: source.hash, _format: 'json'}) }}" target="_blank">JSON</a>
+        </div>
+        <h1 class="h2">{{ source.text }}</h1>
+    </div>
 
-            {% for locale, text in source.translations %}
-                <li>
-                    {{ locale }}
-                    {{ text }}
-                </li>
+    <div class="card mb-4">
+        <div class="card-header">
+            <h3 class="card-title">Translations by engine</h3>
+        </div>
+        {% if rows is empty %}
+            <div class="card-body text-secondary">No targets for this source yet.</div>
+        {% else %}
+            <div class="table-responsive">
+                <table class="table table-vcenter card-table">
+                    <thead>
+                    <tr>
+                        <th>Locale</th>
+                        {% for engine in columns %}<th><twig:EngineBadge :engine="engine" :link="true"/></th>{% endfor %}
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {% for locale, row in rows %}
+                        <tr>
+                            <td class="align-top text-nowrap">
+                                <code>{{ locale }}</code> <span class="text-secondary">{{ locale|language_name }}</span>
+                                {% if row.allAgree %}<div><span class="badge bg-green-lt" title="Every engine returned the same text">all agree</span></div>{% endif %}
+                            </td>
+                            {% include 'compare/_row_cells.html.twig' %}
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    </div>
 
-            {% endfor %}
-        </ul>
+    {% if source.translations %}
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">Served to clients</h3>
+                <div class="ms-2 text-secondary small">Source::translations, the text handed back per locale</div>
+            </div>
+            <div class="table-responsive">
+                <table class="table card-table table-sm">
+                    {% for locale, text in source.translations %}
+                        <tr><td class="w-1"><code>{{ locale }}</code></td><td>{{ text }}</td></tr>
+                    {% endfor %}
+                </table>
+            </div>
+        </div>
     {% endif %}
-
-    <h3>Target Details</h3>
-    <twig:simple_datatables :data="source.targets" :columns="['key','targetLocale', 'engine', 'targetText']">
-
-    </twig:simple_datatables>
-
 {% endblock %}
-
-

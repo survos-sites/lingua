@@ -1,62 +1,86 @@
 {% extends 'base.html.twig' %}
 
+{% block title %}Targets{% endblock %}
+
 {% block body %}
-    {% set columns = [
-        'locale',
-        'marking',
-        'targetLocale',
-        'count'
-    ] %}
-    {#    <twig:simple_datatables :data="results" :columns="columns">#}
+    <div class="d-flex align-items-center flex-wrap gap-2 mb-3">
+        <h1 class="h2 m-0">Targets</h1>
+        <span class="text-secondary">
+            {{ targets|length|number_format }}{{ targets|length >= limit ? '+' }} shown, most recently updated first
+        </span>
+    </div>
+
+    <form method="get" action="{{ path('app_browse_target') }}" class="card card-body mb-3">
+        <div class="row g-2 align-items-end">
+            <div class="col-auto">
+                <label class="form-label" for="bt-status">Status</label>
+                <select id="bt-status" name="marking" class="form-select">
+                    <option value="">any</option>
+                    {% for status in statuses %}<option value="{{ status.value }}" {{ status.value == filters.marking ? 'selected' }}>{{ status.label }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="col-auto">
+                <label class="form-label" for="bt-engine">Engine</label>
+                <select id="bt-engine" name="engine" class="form-select">
+                    <option value="">any</option>
+                    {% for engine in engines %}<option value="{{ engine }}" {{ engine == filters.engine ? 'selected' }}>{{ engine }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="col-auto">
+                <label class="form-label" for="bt-sl">From</label>
+                <select id="bt-sl" name="sourceLocale" class="form-select">
+                    <option value="">any</option>
+                    {% for l in sourceLocales %}<option value="{{ l }}" {{ l == filters.sourceLocale ? 'selected' }}>{{ l }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="col-auto">
+                <label class="form-label" for="bt-tl">To</label>
+                <select id="bt-tl" name="targetLocale" class="form-select">
+                    <option value="">any</option>
+                    {% for l in targetLocales %}<option value="{{ l }}" {{ l == filters.targetLocale ? 'selected' }}>{{ l }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="col">
+                <label class="form-label" for="bt-q">Text contains (source or translation)</label>
+                <input id="bt-q" type="search" name="q" value="{{ filters.q }}" class="form-control">
+            </div>
+            <div class="col-auto">
+                <button class="btn btn-primary">Filter</button>
+                <a class="btn btn-link" href="{{ path('app_browse_target') }}">Reset</a>
+            </div>
+        </div>
+    </form>
 
     {% if targets|length %}
-        <twig:simple_datatables :data="targets" :columns="['marking','key','engine',
-        'updatedAt',
-        'text',
-        'targetText']">
-            <twig:block name="updatedAt">
-                <time
-                        title="{{ row.updatedAt|date('c') }}"
-                        data-controller="timeago"
-
-                      data-timeago-refresh-interval-value="5000"
-                      data-timeago-include-seconds-value="true"
-                      data-timeago-add-suffix-value="true"
-                      data-timeago-datetime-value="{{ row.updatedAt|date('c') }}"></time>
-
+        <twig:simple_datatables :data="targets" :columns="[
+            {name: 'marking', title: 'Status'},
+            {name: 'engine', title: 'Engine'},
+            {name: 'text', title: 'Source'},
+            {name: 'targetText', title: 'Translation'},
+            {name: 'updatedAt', title: 'Updated'},
+        ]">
+            <twig:block name="marking">
+                <twig:StatusBadge :marking="row.marking"/>
+            </twig:block>
+            <twig:block name="engine">
+                <twig:EngineBadge :engine="row.engine"/>
+                {% if row.pivotLocale %}<span class="badge bg-secondary-lt" title="Translated via {{ row.pivotLocale }}">via {{ row.pivotLocale }}</span>{% endif %}
             </twig:block>
             <twig:block name="text">
-                <code>
-                    {{ row.source.locale }}->{{ row.targetLocale     }}
-                </code>
-                <a href="{{ path('app_source', {hash: row.source.hash}) }}">
-                    {{ row.source.text }}
-                </a>
+                <code class="small">{{ row.source.locale }}→{{ row.targetLocale }}</code>
+                <a href="{{ path('app_source', {hash: row.source.hash}) }}">{{ row.source.text }}</a>
+            </twig:block>
+            <twig:block name="updatedAt">
+                <time title="{{ row.updatedAt|date('c') }}"
+                      data-controller="timeago"
+                      data-timeago-add-suffix-value="true"
+                      data-timeago-datetime-value="{{ row.updatedAt|date('c') }}">{{ row.updatedAt|date('Y-m-d H:i') }}</time>
             </twig:block>
         </twig:simple_datatables>
+    {% else %}
+        <div class="empty">
+            <p class="empty-title">No targets match</p>
+            <p class="empty-subtitle text-secondary">Try widening the filters.</p>
+        </div>
     {% endif %}
-
-    {#    {% for source in recent|default([]) %} #}
-    {#        <li> #}
-    {#            {{ source.text }} #}
-    {#            <ul> #}
-    {#                {% for target in source.targets %} #}
-    {#                    <li> #}
-    {#                        <i>{{ target.engine }} #}
-    {#                            {{ target.targetLocale }} #}
-    {#                        </i> #}
-    {#                        {{ target.targetText }} #}
-    {#                    </li> #}
-    {#                {% endfor %} #}
-    {#            </ul> #}
-    {#        </li> #}
-    {#    {% endfor %} #}
-    {#    survos translation server. #}
-
-
 {% endblock %}
-
-{% block title %}
-
-{% endblock %}
-

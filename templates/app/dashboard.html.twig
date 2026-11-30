@@ -2,217 +2,175 @@
 
 {% block title %}Dashboard{% endblock %}
 
-{% block body %}
+{% macro status_bar(counts, height = '.6rem') %}
+    {% set pct = counts.percentages %}
+    <div class="progress progress-separated" style="height: {{ height }}"
+         title="{% for status in target_statuses() %}{{ status.label }}: {{ counts.count(status)|number_format }}{{ not loop.last ? ', ' }}{% endfor %}">
+        {% for status in target_statuses() %}
+            {% if pct[status.value] > 0 %}
+                <div class="progress-bar bg-{{ status.color }}" role="progressbar"
+                     style="width: {{ pct[status.value]|round(2) }}%"
+                     aria-label="{{ status.label }} {{ pct[status.value]|round }}%"></div>
+            {% endif %}
+        {% endfor %}
+    </div>
+{% endmacro %}
 
-    {# overall numbers for percentages #}
-    {% set overallData = globalCharts.marking.data %}
-    {% set overallTotal = overallData.total
-        ?? ((overallData.t|default(0)) + (overallData.u|default(0)) + (overallData.i|default(0))) %}
-    {% set overallT = overallData.t|default(0) %}
-    {% set overallPctT = overallTotal ? (overallT * 100 / overallTotal) : 0 %}
-
-    <p class="text-muted mb-3">
-        This snapshot was created
-        <time data-controller="timeago"
-              data-timeago-refresh-interval-value="5000"
-              data-timeago-include-seconds-value="true"
+{% macro ago(date) %}
+    {% if date %}
+        <time title="{{ date|date('Y-m-d H:i') }}" data-controller="timeago"
               data-timeago-add-suffix-value="true"
-              data-timeago-datetime-value="{{ 'now'|date('c') }}"></time>
-    </p>
+              data-timeago-datetime-value="{{ date|date('c') }}">{{ date|date('Y-m-d H:i') }}</time>
+    {% else %}
+        <span class="text-secondary">never</span>
+    {% endif %}
+{% endmacro %}
 
-    <div class="row mb-4">
-        <div class="col-md-3 mb-3 mb-md-0">
-            <div class="card h-100">
-                <div class="card-body">
-                    <h5 class="card-title mb-2">Entities</h5>
-                    <ul class="list-unstyled mb-0 small">
-                        {% for class, info in counts %}
-                            <li class="d-flex justify-content-between">
-                                <span class="text-muted">
-                                    {{ class }}
-                                </span>
-                                <span class="badgex bg-primary text-white">
-                                    {{ info.count|number_format }}
-                                </span>
-                            </li>
-                        {% endfor %}
-                    </ul>
-                </div>
-            </div>
-        </div>
+{% block body %}
+    {% set overall = stats.overall %}
+    {% set queued = overall.count(enum('App\\Workflow\\TargetStatus').Queued) %}
+    {% set pending = overall.count(enum('App\\Workflow\\TargetStatus').Pending) %}
 
-        <div class="col-md-9">
-            <div class="card h-100">
-                <div class="card-body d-flex align-items-center gap-3">
-                    <div class="overall-chart me-3">
-                        {{ render_chart(globalCharts.marking.chart, {
-                            'class': 'chart-thumb-overall'
-                        }) }}
-                    </div>
-                    <div class="flex-grow-1">
-                        <h5 class="card-title mb-2">Overall translation status</h5>
-
-                        <div class="d-flex flex-wrap gap-2 mb-1">
-                            {% for marking, count in overallData %}
-                                {% if marking != 'total' and count %}
-                                    <span class="marking-chip marking-{{ marking }}">
-                                        <span>{{ marking|upper }}</span>
-                                        <span class="marking-chip-count">
-                                            {{ count|number_format }}
-                                        </span>
-                                    </span>
-                                {% endif %}
-                            {% endfor %}
-                        </div>
-
-                        <div class="small text-muted">
-                            {{ overallT|number_format }} / {{ overallTotal|number_format }}
-                            translated ({{ overallPctT|round(0) }}%)
-                        </div>
-                    </div>
-                </div>
-            </div>
+    <div class="d-flex align-items-center flex-wrap gap-2 mb-3">
+        <h1 class="h2 m-0">Translation dashboard</h1>
+        <div class="ms-auto text-secondary small">
+            Counts from {{ _self.ago(stats.generatedAt) }} (cached for a minute)
+            <a class="btn btn-sm btn-outline-secondary ms-2" href="{{ path('app_dashboard', {refresh: 1}) }}">Refresh</a>
         </div>
     </div>
 
-    <h3 class="mb-2">By source / target locale</h3>
-    <p class="text-muted small mb-3">
-        Each block shows the status of a subset of language pairs. Use the actions to drill down
-        or queue manual translations.
-    </p>
+    {# ---- headline numbers ---- #}
+    <div class="row row-cards mb-3">
+        {% set kpis = [
+            {label: 'Sources', value: stats.sources, href: path('app_browse_source'), hint: 'Distinct source strings', color: null},
+            {label: 'Targets', value: overall.total, href: path('app_browse_target'), hint: 'One per source × locale × engine', color: null},
+            {label: 'Done', value: overall.done, href: path('app_browse_target', {marking: 't'}), hint: overall.donePct|round(1) ~ '% translated or identical', color: 'green'},
+            {label: 'Queued', value: queued, href: path('app_browse_target', {marking: 'q'}), hint: 'Waiting on an external worker', color: 'blue'},
+            {label: 'Pending', value: pending, href: path('app_browse_target', {marking: 'u'}), hint: 'No result yet', color: 'yellow'},
+        ] %}
+        {% for kpi in kpis %}
+            <div class="col-6 col-md">
+                <a href="{{ kpi.href }}" class="card card-sm card-link h-100 text-reset text-decoration-none">
+                    <div class="card-body">
+                        <div class="subheader">{{ kpi.label }}</div>
+                        <div class="h1 mb-0 {{ kpi.color and kpi.value > 0 ? 'text-' ~ kpi.color }}">{{ kpi.value|number_format }}</div>
+                        <div class="text-secondary small">{{ kpi.hint }}</div>
+                    </div>
+                </a>
+            </div>
+        {% endfor %}
+    </div>
 
-    {# how many target locales per block/row #}
-    {% set perRow = 9  %} {# 6 cols with 40px pies still fits nicely #}
-    {% set localeBlocks = app.enabled_locales|batch(perRow, null) %}
+    {% if overall.unknown %}
+        <div class="alert alert-danger">{{ overall.unknown|number_format }} targets have an unknown marking.</div>
+    {% endif %}
 
-    {% for block in localeBlocks %}
-        <div class="table-responsive mb-4">
-            <table class="table table-sm lang-matrix-table">
+    {# ---- legend ---- #}
+    <div class="d-flex flex-wrap gap-3 mb-2 small text-secondary">
+        {% for status in statuses %}
+            <span title="{{ status.description }}"><span class="badge bg-{{ status.color }} p-1 me-1"></span>{{ status.label }}</span>
+        {% endfor %}
+    </div>
+
+    {# ---- per engine ---- #}
+    <div class="card mb-4">
+        <div class="card-header">
+            <h3 class="card-title">By engine</h3>
+            <div class="card-actions">
+                <a href="{{ path('app_compare') }}" class="btn btn-sm btn-primary">Compare engines side by side</a>
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-vcenter card-table">
                 <thead>
                 <tr>
-                    <td class="text-start">
-                        {{ ux_icon('mdi:arrow-down') }}
-{#                        from / to #}
-                        {{ ux_icon('mdi:arrow-right') }}
-                    </td>
-                    {% for targetLocale in block %}
-                        {% if targetLocale is not null %}
-                            <th>{{ targetLocale|language_name }}</th>
-                        {% endif %}
-                    {% endfor %}
+                    <th>Engine</th>
+                    <th class="w-25">Status</th>
+                    <th class="text-end">Targets</th>
+                    {% for status in statuses %}<th class="text-end">{{ status.label }}</th>{% endfor %}
+                    <th>Last result</th>
                 </tr>
                 </thead>
                 <tbody>
-                {% for source, targets in grid %}
+                {% for engine in engines %}
+                    {% set counts = stats.byEngine[engine] ?? null %}
                     <tr>
-                        <th class="text-start">{{ source }}</th>
-
-                        {% for targetLocale in block %}
-                            {% if targetLocale is not null %}
-                                {% set t = targets[targetLocale] ?? { total: 0 } %}
-                                {% set total = t.total ?? 0 %}
-                                <td>
-                                    {% if total %}
-                                        {% set tCount = t.t ?? 0 %}
-                                        {% set uCount = t.u ?? 0 %}
-                                        {% set iCount = t.i ?? 0 %}
-                                        {% set pctT = (total ? (tCount * 100 / total) : 0) %}
-                                        {% set pctU = (total ? (uCount * 100 / total) : 0) %}
-                                        {% set pctI = (total ? (iCount * 100 / total) : 0) %}
-
-                                        <div class="lang-matrix-cell">
-
-                                            {% if charts[source][targetLocale] is defined %}
-                                                <div class="pair-chart">
-                                                    {{ render_chart(charts[source][targetLocale], {
-                                                        'class': 'chart-thumb-pair'
-                                                    }) }}
-                                                </div>
-                                            {% endif %}
-
-{#                                            <div class="lang-progress"#}
-{#                                                 title="T: {{ tCount }}, U: {{ uCount }}, I: {{ iCount }}">#}
-{#                                                {% if pctT > 0 %}#}
-{#                                                    <div class="lang-progress-segment lang-progress-t"#}
-{#                                                         style="width: {{ pctT }}%"></div>#}
-{#                                                {% endif %}#}
-{#                                                {% if pctU > 0 %}#}
-{#                                                    <div class="lang-progress-segment lang-progress-u"#}
-{#                                                         style="width: {{ pctU }}%"></div>#}
-{#                                                {% endif %}#}
-{#                                                {% if pctI > 0 %}#}
-{#                                                    <div class="lang-progress-segment lang-progress-i"#}
-{#                                                         style="width: {{ pctI }}%"></div>#}
-{#                                                {% endif %}#}
-{#                                            </div>#}
-
-                                            <div class="lang-matrix-count">
-                                                {{ pctT|round(0) }}% T ({{ total }})
-                                            </div>
-
-                                            <div class="lang-matrix-markings">
-                                                {% if tCount %}
-                                                    <span class="marking-chip marking-t"
-                                                          title="Translated: {{ tCount|number_format }}">
-                <span>T</span>
-                <span class="marking-chip-count">
-                    {{ tCount }}
-                </span>
-            </span>
-                                                {% endif %}
-                                                {% if uCount %}
-                                                    <span class="marking-chip marking-u"
-                                                          title="Untranslated / queued: {{ uCount|number_format }}">
-                <span>U</span>
-                <span class="marking-chip-count">
-                    {{ uCount }}
-                </span>
-            </span>
-                                                {% endif %}
-                                                {% if iCount %}
-                                                    <span class="marking-chip marking-i"
-                                                          title="Identical / error: {{ iCount|number_format }}">
-                <span>I</span>
-                <span class="marking-chip-count">
-                    {{ iCount }}
-                </span>
-            </span>
-                                                {% endif %}
-                                            </div>
-
-                                            <div class="btn-group lang-matrix-actions" role="group"
-                                                 aria-label="Actions for {{ source }} → {{ targetLocale }}">
-                                                <a class="btn btn-outline-secondary btn-icon-only"
-                                                   href="{{ path('app_browse_target', {
-                                                       targetLocale: targetLocale,
-                                                       sourceLocale: source
-                                                   }) }}"
-                                                   title="List {{ source }} → {{ targetLocale }}">
-                                                    {{ ux_icon('mdi:format-list-bulleted') }}
-                                                </a>
-
-                                                <a class="btn btn-outline-primary btn-icon-only"
-                                                   href="{{ path('app_test_api', { locale: source }) }}"
-                                                   title="Test {{ source }} → {{ targetLocale }}">
-                                                    {{ ux_icon('mdi:beaker-outline') }}
-                                                </a>
-                                            </div>
-                                        </div>
-                                    {% else %}
-                                        {% if source == targetLocale %}
-                                            <span class="badge bg-light text-muted">N/A</span>
-                                        {% else %}
-                                            <span class="text-muted small">no data</span>
-                                        {% endif %}
-                                    {% endif %}
+                        <td><twig:EngineBadge :engine="engine" :link="true"/></td>
+                        {% if counts %}
+                            <td>{{ _self.status_bar(counts) }}</td>
+                            <td class="text-end fw-bold">{{ counts.total|number_format }}</td>
+                            {% for status in statuses %}
+                                {% set n = counts.count(status) %}
+                                <td class="text-end">
+                                    {% if n %}
+                                        <a href="{{ path('app_browse_target', {marking: status.value, engine: engine}) }}">{{ n|number_format }}</a>
+                                    {% else %}<span class="text-secondary">–</span>{% endif %}
                                 </td>
-                            {% endif %}
-                        {% endfor %}
+                            {% endfor %}
+                            <td class="text-secondary">{{ _self.ago(counts.lastUpdated) }}</td>
+                        {% else %}
+                            <td colspan="{{ 3 + statuses|length }}" class="text-secondary">Configured, no translations yet</td>
+                        {% endif %}
                     </tr>
                 {% endfor %}
                 </tbody>
             </table>
         </div>
-    {% endfor %}
+    </div>
 
+    {# ---- per locale pair × engine ---- #}
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title">By language pair</h3>
+            <div class="ms-2 text-secondary small">Pairs with open work first. Engine columns: done, plus open in orange.</div>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-vcenter card-table table-sm">
+                <thead>
+                <tr>
+                    <th>Pair</th>
+                    <th class="w-25">Status</th>
+                    <th class="text-end">Targets</th>
+                    <th class="text-end">Done</th>
+                    <th class="text-end">Open</th>
+                    {% for engine in pairEngines %}
+                        <th class="text-end"><twig:EngineBadge :engine="engine"/></th>
+                    {% endfor %}
+                </tr>
+                </thead>
+                <tbody>
+                {% for pair in stats.pairs %}
+                    {% set c = pair.counts %}
+                    <tr>
+                        <td class="text-nowrap">
+                            <a href="{{ path('app_browse_target', {sourceLocale: pair.sourceLocale, targetLocale: pair.targetLocale}) }}"
+                               title="{{ pair.sourceLocale|language_name }} → {{ pair.targetLocale|language_name }}">
+                                <code>{{ pair.sourceLocale }}</code> → <code>{{ pair.targetLocale }}</code>
+                            </a>
+                        </td>
+                        <td>{{ _self.status_bar(c) }}</td>
+                        <td class="text-end">{{ c.total|number_format }}</td>
+                        <td class="text-end">{{ c.donePct|round }}%</td>
+                        <td class="text-end {{ c.open ? 'text-orange fw-bold' : 'text-secondary' }}">{{ c.open|number_format }}</td>
+                        {% for engine in pairEngines %}
+                            {% set e = pair.byEngine[engine] ?? null %}
+                            <td class="text-end text-nowrap">
+                                {% if e %}
+                                    <a href="{{ path('app_browse_target', {sourceLocale: pair.sourceLocale, targetLocale: pair.targetLocale, engine: engine}) }}"
+                                       title="{{ engine }}: {{ e.done|number_format }} done of {{ e.total|number_format }}{{ e.open ? ', ' ~ e.open|number_format ~ ' open' }}">
+                                        {{ e.done|number_format }}{% if e.open %}<span class="text-orange"> +{{ e.open|number_format }}</span>{% endif %}
+                                    </a>
+                                {% else %}
+                                    <span class="text-secondary">–</span>
+                                {% endif %}
+                            </td>
+                        {% endfor %}
+                    </tr>
+                {% else %}
+                    <tr><td colspan="{{ 5 + pairEngines|length }}" class="text-secondary">No targets yet.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
 {% endblock %}

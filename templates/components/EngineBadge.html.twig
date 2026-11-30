@@ -1,0 +1,8 @@
+{% props engine, link = false %}
+{% set color = engine_color(engine) %}
+{% if link %}
+    <a href="{{ path('app_browse_target', {engine: engine}) }}"
+       class="badge bg-{{ color }}-lt text-decoration-none" title="Targets produced by {{ engine }}">{{ engine }}</a>
+{% else %}
+    <span class="badge bg-{{ color }}-lt" title="Engine: {{ engine }}">{{ engine }}</span>
+{% endif %}
