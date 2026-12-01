@@ -28,6 +28,10 @@ final readonly class Response
         public int $queued = 0,
         public array $items = [],
         public array $missing = [],
+        /** Queue subscribers: results already known for their refs (TranslationResultQueue). */
+        public array $translations = [],
+        /** Queue subscribers: refs whose results will arrive on the results queue. */
+        public array $pending = [],
         public ?string $engine = null,
         public array $profile = [],
     ) {

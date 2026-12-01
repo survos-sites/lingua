@@ -63,6 +63,7 @@ final class TranslationIntakeService
         private readonly TranslationEngineSelector $engineSelector,
         private readonly TranslationEngineCatalog $engineCatalog,
         private readonly ?\App\Service\EngineScaling\EngineAutoscaler $autoscaler = null,
+        private readonly TranslationResultQueue $resultQueue = new TranslationResultQueue(),
     ) {}
 
     /**
@@ -97,11 +98,16 @@ final class TranslationIntakeService
         // $payload->texts the moment any text is blank — and text is the right join key
         // anyway, since it is what the hash and the dedupe below are already built on.
         $refByText = [];
+        /** @var array<string, list<string>> $refsByText every ref given for a text (queue subscribers) */
+        $refsByText = [];
         foreach ((array) $payload->texts as $i => $text) {
             $text = trim((string) $text);
             $ref = trim((string) (($payload->refs[$i] ?? null) ?? ''));
             if ($text !== '' && $ref !== '') {
                 $refByText[$text] ??= $ref;
+                if (!\in_array($ref, $refsByText[$text] ?? [], true)) {
+                    $refsByText[$text][] = $ref;
+                }
             }
         }
 
@@ -311,7 +317,53 @@ final class TranslationIntakeService
         // 5b) Record who wants to be told. Only when the caller asked to be — without a
         // callbackUrl this whole step is skipped and the batch behaves exactly as it always
         // has (queue now, poll with lingua:pull later).
-        $subscribed = $this->subscribe($payload->callbackUrl, $targetByTuple, $byHash, $refByText);
+        // A queue subscriber (TranslationResultQueue) gets what is already translated inline in this
+        // response and the rest as messages, its refs riding on the translate messages: no
+        // subscription rows. Worker engines answer by target key only, so they keep subscriptions.
+        $queueMode = $this->resultQueue->serves($payload->callbackUrl) && !$this->engineCatalog->isWorker($engine);
+        $inline = [];
+        $replies = [];
+        if ($queueMode) {
+            $dispatched = [];
+            foreach ($toDispatch as $keys) {
+                foreach ($keys as $key) {
+                    $dispatched[(string) $key] = true;
+                }
+            }
+            foreach ($targetByTuple as $target) {
+                $refs = $refsByText[$byHash[(string) $target->source?->hash] ?? ''] ?? [];
+                if ($refs === []) {
+                    continue;
+                }
+                if (isset($dispatched[(string) $target->key])) {
+                    $replies[(string) $target->key] = $refs;
+                } elseif (TranslationResultQueue::answered($target)) {
+                    foreach ($refs as $ref) {
+                        $inline[] = TranslationResultQueue::row($target, $ref);
+                    }
+                }
+            }
+        }
+        $subscribed = $queueMode ? 0 : $this->subscribe($payload->callbackUrl, $targetByTuple, $byHash, $refByText);
+        /** @var array<int|string, list<string>> $keysBySource dispatched target keys per source, for hub messages */
+        $keysBySource = [];
+        foreach ($sourceIdByTargetKey as $key => $sourceId) {
+            $keysBySource[$sourceId][] = (string) $key;
+        }
+        $repliesFor = static function (array $keys, bool $withSpokes = false) use ($replies, $keysBySource, $sourceIdByTargetKey): array {
+            if ($replies === []) {
+                return [];
+            }
+            if ($withSpokes) {
+                $all = [];
+                foreach ($keys as $key) {
+                    array_push($all, ...($keysBySource[$sourceIdByTargetKey[$key] ?? ''] ?? [(string) $key]));
+                }
+                $keys = $all;
+            }
+
+            return array_intersect_key($replies, array_flip(array_map('strval', $keys)));
+        };
 
         // 6) Dispatch messages (new + eligible existing)
         $stamps = [];
@@ -360,7 +412,7 @@ final class TranslationIntakeService
 
             foreach ($this->chunkByChars($hubKeys, $charsByTargetKey) as $chunk) {
                 $this->bus->dispatch(
-                    new TranslateBatchMessage($from, $hub, $engine, $chunk, thenLocales: $spokeLocales),
+                    new TranslateBatchMessage($from, $hub, $engine, $chunk, thenLocales: $spokeLocales, replies: $repliesFor($chunk, true)),
                     $stamps,
                 );
                 $queued += \count($chunk);
@@ -377,7 +429,7 @@ final class TranslationIntakeService
                     $this->bus->dispatch(
                         // sourceLocale is the HUB, not the original source — that is the pair
                         // the engine is actually being asked for.
-                        new TranslateBatchMessage($hub, $loc, $engine, $chunk, pivotLocale: $hub),
+                        new TranslateBatchMessage($hub, $loc, $engine, $chunk, pivotLocale: $hub, replies: $repliesFor($chunk)),
                         $stamps,
                     );
                     $queued += \count($chunk);
@@ -405,7 +457,7 @@ final class TranslationIntakeService
             foreach ($toDispatch as $targetLocale => $targetKeys) {
                 foreach ($this->chunkByChars($targetKeys, $charsByTargetKey) as $chunk) {
                     $this->bus->dispatch(
-                        new TranslateBatchMessage($from, (string) $targetLocale, $engine, $chunk),
+                        new TranslateBatchMessage($from, (string) $targetLocale, $engine, $chunk, replies: $repliesFor($chunk)),
                         $stamps,
                     );
                     $queued += \count($chunk);
@@ -460,6 +512,9 @@ final class TranslationIntakeService
             'queued'  => $queued,
             'items'   => \is_array($items) ? $items : [],
             'missing' => $missingOut,
+            // Queue subscribers only: results already known, and the refs that will arrive as messages.
+            'translations' => $inline,
+            'pending' => array_values(array_unique(array_merge(...array_values($replies)))),
         ];
     }
 

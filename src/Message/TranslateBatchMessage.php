@@ -92,6 +92,14 @@ final class TranslateBatchMessage
          * trusting the caller.
          */
         public readonly array $thenLocales = [],
+        /**
+         * A queue subscriber's refs, by target key (TranslationResultQueue). When these targets are
+         * translated their results are put on the results queue for these refs. A hub message also
+         * carries its spokes' refs, which fanOut() hands on to the spoke messages.
+         *
+         * @var array<string, list<string>>
+         */
+        public readonly array $replies = [],
     ) {
     }
 

@@ -137,5 +137,7 @@ when@test:
                 target.translate: 'doctrine://default?queue_name=target.translate'
                 translation_jobs: 'translation-jobs://'
                 translation_results: 'in-memory://'
+                # Where queue subscribers' results go (TranslationResultQueue); inspected by tests.
+                lingua_results: 'in-memory://'
             routing:
                 'App\Message\TranslationWorker\TranslationJobRequest': translation_jobs

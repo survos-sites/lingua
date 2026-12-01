@@ -89,6 +89,8 @@ final readonly class TranslateBatchMethod implements ApiMethodInterface
             queued: (int) ($result['queued'] ?? 0),
             items: is_array($result['items'] ?? null) ? $result['items'] : [],
             missing: is_array($result['missing'] ?? null) ? array_values($result['missing']) : [],
+            translations: is_array($result['translations'] ?? null) ? $result['translations'] : [],
+            pending: is_array($result['pending'] ?? null) ? $result['pending'] : [],
         );
     }
 

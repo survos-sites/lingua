@@ -48,6 +48,7 @@ final class TranslateBatchMessageHandler
         private readonly TranslationEngineCatalog $engineCatalog,
         private readonly EngineAutoscaler $autoscaler,
         #[WorkflowTarget(TargetWorkflowInterface::WORKFLOW_NAME)] private readonly WorkflowInterface $targetWorkflow,
+        private readonly \App\Service\TranslationResultQueue $results = new \App\Service\TranslationResultQueue(),
     ) {
     }
 
@@ -115,6 +116,7 @@ final class TranslateBatchMessageHandler
         }
 
         if ($pending === []) {
+            $this->reply($message, $targets); // answered by an earlier message: still owed to these refs
             return;
         }
 
@@ -161,6 +163,7 @@ final class TranslateBatchMessageHandler
 
         // Once for the whole batch. This, and the single HTTP call above, are the entire point.
         $this->em->flush();
+        $this->reply($message, $targets);
 
         $this->logger->info('translate batch [{from}->{to}]{via} {applied}/{requested} via {engine}', [
             'from' => $message->sourceLocale,
@@ -185,6 +188,26 @@ final class TranslateBatchMessageHandler
      *
      * @return array<string,string> spoke target key => hub text
      */
+    /**
+     * Puts the results of this message's answered targets on the results queue for the refs it carries
+     * (TranslationResultQueue). After the flush, so a subscriber never reads a result lingua could still lose.
+     *
+     * @param Target[] $targets
+     */
+    private function reply(TranslateBatchMessage $message, array $targets): void
+    {
+        if ($message->replies === []) {
+            return;
+        }
+        $published = $this->results->publish($targets, $message->replies);
+        $this->logger->info('results queued: {count} for {refs} ref(s) [{from}->{to}]', [
+            'count' => $published,
+            'refs' => array_sum(array_map('count', $message->replies)),
+            'from' => $message->sourceLocale,
+            'to' => $message->targetLocale,
+        ]);
+    }
+
     private function pivotTexts(array $targets, \App\Message\TranslateBatchMessage $message): array
     {
         $hubKeyBySpokeKey = [];
@@ -272,6 +295,7 @@ final class TranslateBatchMessageHandler
                 engine: $message->engine,
                 targetKeys: $keys,
                 pivotLocale: $message->targetLocale,
+                replies: array_intersect_key($message->replies, array_flip($keys)),
             ));
         }
 

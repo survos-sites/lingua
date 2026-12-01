@@ -90,6 +90,10 @@ when@prod:
                 # Enable after Harvest's result consumer is deployed. Unset keeps HTTP delivery.
                 $integrationCallbackUrl: '%env(default::LINGUA_RESULTS_CALLBACK_URL)%'
                 $integrationSender: '@messenger.transport.lingua_results'
+        App\Service\TranslationResultQueue:
+            arguments:
+                $callbackUrl: '%env(default::LINGUA_RESULTS_CALLBACK_URL)%'
+                $sender: '@messenger.transport.lingua_results'
         App\Service\EngineScaling\EngineScalerInterface:
             alias: App\Service\EngineScaling\SshEngineScaler
         App\Service\EngineScaling\SshEngineScaler:
@@ -106,6 +110,10 @@ when@dev:
             arguments:
                 $integrationCallbackUrl: 'https://harvest.wip/webhook/lingua'
                 $integrationSender: '@messenger.transport.lingua_results'
+        App\Service\TranslationResultQueue:
+            arguments:
+                $callbackUrl: 'https://harvest.wip/webhook/lingua'
+                $sender: '@messenger.transport.lingua_results'
     parameters:
         translation.engine_profiles:
             <<: *translation_profiles
@@ -163,3 +171,7 @@ when@test:
         App\Service\TranslationWorker\TranslationJobPublisherInterface:
             class: App\Tests\Support\RecordingTranslationJobPublisher
             public: true
+        App\Service\TranslationResultQueue:
+            arguments:
+                $callbackUrl: 'https://harvest.test/webhook/lingua'
+                $sender: '@messenger.transport.lingua_results'
