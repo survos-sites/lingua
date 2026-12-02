@@ -11414,6 +11414,11 @@
                         "default": "%env(default::LINGUA_BASE_URI)%",
                         "description": "Base URI of the lingua server. Empty falls back to https://lingua.survos.com."
                     },
+                    "engine": {
+                        "$ref": "#/$defs/types/scalar",
+                        "default": "%env(default::LINGUA_ENGINE)%",
+                        "description": "Engine to request when a push or pull names none: a lingua server engine name such as \"lecto\" or \"libre\" (GET /api/translation-engines lists them). Empty = the server default."
+                    },
                     "api_key": {
                         "$ref": "#/$defs/types/scalar",
                         "default": "%env(default::LINGUA_API_KEY)%",

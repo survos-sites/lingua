@@ -4257,16 +4257,16 @@
         },
         {
             "name": "survos/babel-bundle",
-            "version": "2.45.49",
+            "version": "2.46.14",
             "source": {
                 "type": "git",
                 "url": "https://github.com/survos/babel-bundle.git",
-                "reference": "1236d7d9e25acaa77581221c559d1dacd0c7e3b9"
+                "reference": "04df274c57ba4e031107e1a40e673bda88bea4a6"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/survos/babel-bundle/zipball/1236d7d9e25acaa77581221c559d1dacd0c7e3b9",
-                "reference": "1236d7d9e25acaa77581221c559d1dacd0c7e3b9",
+                "url": "https://api.github.com/repos/survos/babel-bundle/zipball/04df274c57ba4e031107e1a40e673bda88bea4a6",
+                "reference": "04df274c57ba4e031107e1a40e673bda88bea4a6",
                 "shasum": ""
             },
             "require": {
@@ -4311,7 +4311,7 @@
             "description": "Lightweight translation base (Str/StrTranslation) + Translatable attribute & subscriber",
             "support": {
                 "issues": "https://github.com/survos/babel-bundle/issues",
-                "source": "https://github.com/survos/babel-bundle/tree/2.45.49"
+                "source": "https://github.com/survos/babel-bundle/tree/2.46.14"
             },
             "funding": [
                 {
@@ -4319,8 +4319,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-11-15T12:45:11+00:00",
-            "published-time": "2026-11-15T12:45:59+00:00"
+            "time": "2026-12-02T12:54:57+00:00",
+            "published-time": "2026-12-02T12:55:30+00:00"
         },
         {
             "name": "survos/bergamot",
@@ -4450,16 +4450,16 @@
         },
         {
             "name": "survos/command-bundle",
-            "version": "2.46.0",
+            "version": "2.46.13",
             "source": {
                 "type": "git",
                 "url": "https://github.com/survos/command-bundle.git",
-                "reference": "dcb5ca7b045bee8ed5ad0a8e1519c739059556bc"
+                "reference": "d7c0cd5539b576c7128f08b225b331cdabe673fd"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/survos/command-bundle/zipball/dcb5ca7b045bee8ed5ad0a8e1519c739059556bc",
-                "reference": "dcb5ca7b045bee8ed5ad0a8e1519c739059556bc",
+                "url": "https://api.github.com/repos/survos/command-bundle/zipball/d7c0cd5539b576c7128f08b225b331cdabe673fd",
+                "reference": "d7c0cd5539b576c7128f08b225b331cdabe673fd",
                 "shasum": ""
             },
             "require": {
@@ -4476,9 +4476,6 @@
                 "symfony/messenger": "^7.4||^8.1",
                 "symfony/uid": "^7.4||^8.1",
                 "twig/twig": "^3.4|^4.0"
-            },
-            "conflict": {
-                "mcp/sdk": "<0.10"
             },
             "require-dev": {
                 "mcp/sdk": "^0.10",
@@ -4522,7 +4519,7 @@
             ],
             "support": {
                 "issues": "https://github.com/survos/command-bundle/issues",
-                "source": "https://github.com/survos/command-bundle/tree/2.46.0"
+                "source": "https://github.com/survos/command-bundle/tree/2.46.13"
             },
             "funding": [
                 {
@@ -4530,8 +4527,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-11-28T13:03:45+00:00",
-            "published-time": "2026-11-28T13:03:54+00:00"
+            "time": "2026-12-01T15:44:32+00:00",
+            "published-time": "2026-12-01T15:45:13+00:00"
         },
         {
             "name": "survos/core-bundle",
@@ -5225,16 +5222,16 @@
         },
         {
             "name": "survos/lingua-bundle",
-            "version": "2.45.94",
+            "version": "2.46.15",
             "source": {
                 "type": "git",
                 "url": "https://github.com/survos/lingua-bundle.git",
-                "reference": "05963c0f80730830f545a680c97604914c0b5fe4"
+                "reference": "f3d86a38f5f8e75befd459203eba679a65c002b5"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/survos/lingua-bundle/zipball/05963c0f80730830f545a680c97604914c0b5fe4",
-                "reference": "05963c0f80730830f545a680c97604914c0b5fe4",
+                "url": "https://api.github.com/repos/survos/lingua-bundle/zipball/f3d86a38f5f8e75befd459203eba679a65c002b5",
+                "reference": "f3d86a38f5f8e75befd459203eba679a65c002b5",
                 "shasum": ""
             },
             "require": {
@@ -5243,6 +5240,7 @@
                 "survos/kit-bundle": "^2.6",
                 "survos/lingua-contracts": "^2.5",
                 "survos/lingua-core": "^2.5",
+                "survos/workflow-messenger-bundle": "^2.42",
                 "symfony/config": "^7.4||^8.1",
                 "symfony/console": "^7.4||^8.1",
                 "symfony/dependency-injection": "^7.4||^8.1",
@@ -5251,7 +5249,8 @@
                 "symfony/http-kernel": "^7.4||^8.1",
                 "symfony/remote-event": "^7.4||^8.1",
                 "symfony/routing": "^7.4||^8.1",
-                "symfony/webhook": "^7.4||^8.1"
+                "symfony/webhook": "^7.4||^8.1",
+                "symfony/workflow": "^8.2"
             },
             "require-dev": {
                 "doctrine/orm": "^3.7",
@@ -5287,7 +5286,7 @@
             ],
             "support": {
                 "issues": "https://github.com/survos/lingua-bundle/issues",
-                "source": "https://github.com/survos/lingua-bundle/tree/2.45.94"
+                "source": "https://github.com/survos/lingua-bundle/tree/2.46.15"
             },
             "funding": [
                 {
@@ -5295,21 +5294,21 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-11-27T11:37:04+00:00",
-            "published-time": "2026-11-27T11:37:09+00:00"
+            "time": "2026-12-02T13:11:23+00:00",
+            "published-time": "2026-12-02T13:11:55+00:00"
         },
         {
             "name": "survos/lingua-contracts",
-            "version": "2.41.9",
+            "version": "2.46.14",
             "source": {
                 "type": "git",
                 "url": "https://github.com/survos/lingua-contracts.git",
-                "reference": "718899cac6f247dc82534dbf322518103287b91a"
+                "reference": "bcea06de1dabf58c0c71d46bee8a57c4c03b94e4"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/survos/lingua-contracts/zipball/718899cac6f247dc82534dbf322518103287b91a",
-                "reference": "718899cac6f247dc82534dbf322518103287b91a",
+                "url": "https://api.github.com/repos/survos/lingua-contracts/zipball/bcea06de1dabf58c0c71d46bee8a57c4c03b94e4",
+                "reference": "bcea06de1dabf58c0c71d46bee8a57c4c03b94e4",
                 "shasum": ""
             },
             "require": {
@@ -5332,7 +5331,7 @@
             "description": "Shared DTOs and API surface (routes/headers) for Survos Lingua client/server interoperability.",
             "support": {
                 "issues": "https://github.com/survos/lingua-contracts/issues",
-                "source": "https://github.com/survos/lingua-contracts/tree/2.41.9"
+                "source": "https://github.com/survos/lingua-contracts/tree/2.46.14"
             },
             "funding": [
                 {
@@ -5340,8 +5339,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-10-13T13:10:09+00:00",
-            "published-time": "2026-10-13T13:46:00+00:00"
+            "time": "2026-12-02T12:55:24+00:00",
+            "published-time": "2026-12-02T12:55:30+00:00"
         },
         {
             "name": "survos/lingua-core",
@@ -5648,16 +5647,16 @@
         },
         {
             "name": "survos/translator-bundle",
-            "version": "2.46.9",
+            "version": "2.46.14",
             "source": {
                 "type": "git",
                 "url": "https://github.com/survos/translator-bundle.git",
-                "reference": "aae53d710de02ea1ca75106cdf5844275e2e3801"
+                "reference": "208d1b9fcf0e0d75dec2e10df97e05211076c903"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/survos/translator-bundle/zipball/aae53d710de02ea1ca75106cdf5844275e2e3801",
-                "reference": "aae53d710de02ea1ca75106cdf5844275e2e3801",
+                "url": "https://api.github.com/repos/survos/translator-bundle/zipball/208d1b9fcf0e0d75dec2e10df97e05211076c903",
+                "reference": "208d1b9fcf0e0d75dec2e10df97e05211076c903",
                 "shasum": ""
             },
             "require": {
@@ -5695,7 +5694,7 @@
             "description": "Engine-agnostic translation client bundle (Symfony 7.3 / PHP 8.4) with LibreTranslate adapter and optional caching.",
             "support": {
                 "issues": "https://github.com/survos/translator-bundle/issues",
-                "source": "https://github.com/survos/translator-bundle/tree/2.46.9"
+                "source": "https://github.com/survos/translator-bundle/tree/2.46.14"
             },
             "funding": [
                 {
@@ -5703,8 +5702,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-11-30T14:58:45+00:00",
-            "published-time": "2026-11-30T15:04:34+00:00"
+            "time": "2026-12-02T12:55:23+00:00",
+            "published-time": "2026-12-02T12:55:30+00:00"
         },
         {
             "name": "survos/workflow-extras-bundle",
