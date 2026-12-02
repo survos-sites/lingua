@@ -12060,6 +12060,27 @@
                                     "$ref": "#/$defs/types/scalar",
                                     "default": null,
                                     "description": "DeepL: \"free\" or \"pro\" (picks the host when base_uri is not set). Lecto: payg, flexible, sandbox, growth or business (sets the characters per request)."
+                                },
+                                "api": {
+                                    "anyOf": [
+                                        {
+                                            "enum": [
+                                                "v1",
+                                                "v2"
+                                            ]
+                                        },
+                                        {
+                                            "$ref": "#/$defs/types/param"
+                                        }
+                                    ],
+                                    "default": "v2",
+                                    "description": "Lecto: \"v2\" (LLM, context-aware, bills +100 chars per request; for short strings such as facets) or \"v1\" (plain machine translation; for long text)."
+                                },
+                                "v2_max_chars": {
+                                    "$ref": "#/$defs/types/integer_null",
+                                    "minimum": 1,
+                                    "default": null,
+                                    "description": "Lecto api v2: texts longer than this are sent through v1 instead, in the same batch. Null (default) sends everything through v2."
                                 }
                             },
                             "additionalProperties": false

@@ -2299,6 +2299,8 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         api_key?: scalar|Param|null, // Provider API key (use env vars like %env(DEEPL_API_KEY)%). Required for deepl/google/bing; optional for libre. // Default: null
  *         region?: scalar|Param|null, // Some providers (e.g. Bing) require a region (e.g. "global"). // Default: null
  *         plan?: scalar|Param|null, // DeepL: "free" or "pro" (picks the host when base_uri is not set). Lecto: payg, flexible, sandbox, growth or business (sets the characters per request). // Default: null
+ *         api?: "v1"|"v2"|Param, // Lecto: "v2" (LLM, context-aware, bills +100 chars per request; for short strings such as facets) or "v1" (plain machine translation; for long text). // Default: "v2"
+ *         v2_max_chars?: int|Param, // Lecto api v2: texts longer than this are sent through v1 instead, in the same batch. Null (default) sends everything through v2. // Default: null
  *     }>,
  * }
  * @psalm-type SurvosLinguaConfig = array{

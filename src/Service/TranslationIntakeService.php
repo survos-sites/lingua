@@ -344,7 +344,7 @@ final class TranslationIntakeService
                 }
             }
         }
-        $subscribed = $queueMode ? 0 : $this->subscribe($payload->callbackUrl, $targetByTuple, $byHash, $refByText);
+        $subscribed = $queueMode ? 0 : $this->subscribe($payload->callbackUrl, $targetByTuple, $byHash, $refsByText);
         /** @var array<int|string, list<string>> $keysBySource dispatched target keys per source, for hub messages */
         $keysBySource = [];
         foreach ($sourceIdByTargetKey as $key => $sourceId) {
@@ -588,10 +588,16 @@ final class TranslationIntakeService
         }
     }
 
-    private function subscribe(?string $callbackUrl, array $targetByTuple, array $byHash, array $refByText): int
+    /**
+     * One subscription per (target, subscriber, ref). A subscriber can register the same text under
+     * several of its own keys (a "beauty" category and a "beauty" tag); each key is told.
+     *
+     * @param array<string, list<string>> $refsByText every ref the caller gave for a text
+     */
+    private function subscribe(?string $callbackUrl, array $targetByTuple, array $byHash, array $refsByText): int
     {
         $callbackUrl = trim((string) $callbackUrl);
-        if ($callbackUrl === '' || $refByText === []) {
+        if ($callbackUrl === '' || $refsByText === []) {
             return 0;
         }
 
@@ -608,9 +614,9 @@ final class TranslationIntakeService
             'target' => $targets,
         ]);
 
-        $byTargetKey = [];
+        $byTargetAndRef = [];
         foreach ($existing as $subscription) {
-            $byTargetKey[(string) $subscription->target->key] = $subscription;
+            $byTargetAndRef[(string) $subscription->target->key][$subscription->clientRef] = $subscription;
         }
 
         $written = 0;
@@ -619,25 +625,25 @@ final class TranslationIntakeService
         foreach ($targets as $target) {
             $hash = (string) $target->source?->hash;
             $text = $byHash[$hash] ?? null;
-            $ref = $text === null ? null : ($refByText[$text] ?? null);
+            $refs = $text === null ? [] : ($refsByText[$text] ?? []);
 
-            if ($ref === null) {
+            if ($refs === []) {
                 $unreferenced++;
                 continue;
             }
 
-            $subscription = $byTargetKey[(string) $target->key] ?? null;
+            foreach ($refs as $ref) {
+                $subscription = $byTargetAndRef[(string) $target->key][$ref] ?? null;
+                if ($subscription === null) {
+                    $subscription = new TranslationSubscription($target, $callbackUrl, $ref);
+                    $this->em->persist($subscription);
+                    $byTargetAndRef[(string) $target->key][$ref] = $subscription;
+                }
 
-            if ($subscription === null) {
-                $subscription = new TranslationSubscription($target, $callbackUrl, $ref);
-                $this->em->persist($subscription);
-            } else {
-                $subscription->clientRef = $ref;
+                // Announce again even if we already announced once — see the docblock.
+                $subscription->notifiedAt = null;
+                $written++;
             }
-
-            // Announce again even if we already announced once — see the docblock.
-            $subscription->notifiedAt = null;
-            $written++;
         }
 
         $this->em->flush();

@@ -23,7 +23,16 @@ when@dev:
     engines:
       libre: *libre
       deepl: *deepl
-      lecto: *lecto
+      # Two Lecto engines (dev only for now): v1 machine translation for long text such as
+      # descriptions; v2 (LLM, context-aware, +100 chars billed per request) for short facet labels,
+      # falling back to v1 for any text over 100 characters.
+      lecto:
+        <<: *lecto
+        api: v1
+      lecto-v2:
+        <<: *lecto
+        api: v2
+        v2_max_chars: 100
       euronano:
         type: libre
         base_uri: '%env(resolve:EURONANO_HOST)%'

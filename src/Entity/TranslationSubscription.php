@@ -42,9 +42,10 @@ use Survos\FieldBundle\Attribute\Field;
  */
 #[ORM\Entity(repositoryClass: TranslationSubscriptionRepository::class)]
 #[ORM\Table(name: 'translation_subscription')]
-// One subscription per (target, subscriber). Re-pushing the same string is routine — it is how
-// a client picks up a locale it did not ask for last time — so the intake upserts on this.
-#[ORM\UniqueConstraint(name: 'subscription_uq', columns: ['target_key', 'callback_url'])]
+// One subscription per (target, subscriber, subscriber's key). Re-pushing the same string is routine —
+// it is how a client picks up a locale it did not ask for last time — so the intake upserts on this.
+// The key is part of it because one subscriber can register the same text under several keys.
+#[ORM\UniqueConstraint(name: 'subscription_uq', columns: ['target_key', 'callback_url', 'client_ref'])]
 // The flush query is "un-notified subscriptions for a translated target", in that order.
 #[ORM\Index(name: 'subscription_pending_idx', columns: ['notified_at', 'callback_url'])]
 #[EntityMeta(
