@@ -4,6 +4,12 @@
 # Put parameters here that don't need to change on each machine where the app is deployed
 # https://symfony.com/doc/current/best_practices.html#use-parameters-for-application-configuration
 parameters:
+    # Engines that sometimes return their input untranslated (LibreTranslate #399, #422) re-send those
+    # texts to a second engine (UntranslatedDetector decides). The Target keeps the requested engine;
+    # provenance records the one that produced the text.
+    app.untranslated_fallback:
+        libre: lecto
+
     # Immutable names: use a new profile name when a model, revision, or prompt changes.
     translation.engine_profiles: &translation_profiles
         libre:

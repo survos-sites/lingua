@@ -46,7 +46,7 @@ final readonly class TranslationResultQueue
             'ref' => $ref,
             'targetLocale' => $target->targetLocale,
             ...array_intersect_key($target->provenance, array_flip(['provider', 'model', 'revision', 'profileVersion'])),
-            'engine' => $target->engine,
+            'engine' => $target->provenance['engine'] ?? $target->engine, // the producer (a fallback may differ from the requested engine)
             'text' => $target->targetText,
             'identical' => $target->isIdentical,
             'sourceLocale' => $target->source?->locale,

@@ -11,6 +11,7 @@ use App\Repository\TargetRepository;
 use App\Service\EngineScaling\EngineAutoscaler;
 use App\Service\TargetTranslationApplier;
 use App\Service\TranslationEngineCatalog;
+use App\Service\UntranslatedFallback;
 use App\Workflow\TargetWorkflowInterface;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
@@ -49,6 +50,7 @@ final class TranslateBatchMessageHandler
         private readonly EngineAutoscaler $autoscaler,
         #[WorkflowTarget(TargetWorkflowInterface::WORKFLOW_NAME)] private readonly WorkflowInterface $targetWorkflow,
         private readonly \App\Service\TranslationResultQueue $results = new \App\Service\TranslationResultQueue(),
+        private readonly ?UntranslatedFallback $fallback = null,
     ) {
     }
 
@@ -154,9 +156,14 @@ final class TranslateBatchMessageHandler
             ));
         }
 
+        // Outputs the engine left untranslated (LibreTranslate) go to its configured fallback; the
+        // Target keeps the engine it was asked for, provenance records the one that produced the text.
+        [$translations, $metaByIndex] = $this->fallback?->rescue($message->engine, $message->sourceLocale, $message->targetLocale, $texts, $translations, $result->meta)
+            ?? [$translations, array_fill(0, \count($translations), $result->meta)];
+
         $applied = 0;
         foreach ($pending as $i => $target) {
-            if ($this->applier->apply($target, (string) $translations[$i], $message->pivotLocale, $result->meta)) {
+            if ($this->applier->apply($target, (string) $translations[$i], $message->pivotLocale, $metaByIndex[$i])) {
                 $applied++;
             }
         }

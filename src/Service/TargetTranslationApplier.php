@@ -70,7 +70,9 @@ final class TargetTranslationApplier
         foreach (['model', 'revision'] as $field) {
             if (isset($profile[$field], $metadata[$field]) && $profile[$field] !== $metadata[$field]) { throw new \RuntimeException('Engine model changed; register a new profile before publishing its results.'); }
         }
-        $target->provenance = array_replace($profile, array_intersect_key($metadata, array_flip(['provider', 'model', 'revision', 'profileVersion'])));
+        // `engine`/`fallbackFrom`: who actually produced the text when the batch fell back to another
+        // engine (TranslateBatchMessageHandler); the Target's own engine stays the requested one.
+        $target->provenance = array_replace($profile, array_intersect_key($metadata, array_flip(['provider', 'model', 'revision', 'profileVersion', 'engine', 'fallbackFrom'])));
         $target->targetText = $translation;
         $target->pivotLocale = $pivotLocale;
 

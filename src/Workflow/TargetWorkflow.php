@@ -28,6 +28,7 @@ final class TargetWorkflow
         private readonly TargetTranslationApplier          $applier,
         private LoggerInterface                             $logger,
         private readonly ?\App\Service\EngineScaling\EngineAutoscaler $autoscaler = null,
+        private readonly ?\App\Service\UntranslatedFallback $fallback = null,
     )
     {
     }
@@ -85,7 +86,11 @@ final class TargetWorkflow
         // per HTTP request is the SLOW path; it stays because every TransitionMessage already
         // in the queue still arrives here, but the two must not disagree about what a
         // translation means. See App\Message\TranslateBatchMessage.
-        if (!$this->applier->apply($target, $response->translatedText, metadata: $response->meta)) {
+        // Same fallback as the batch path, so the two cannot disagree about untranslated output.
+        [[$text], [$meta]] = $this->fallback?->rescue($engine, $from, $targetLocale, [$sourceText], [$response->translatedText], $response->meta)
+            ?? [[$response->translatedText], [$response->meta]];
+
+        if (!$this->applier->apply($target, $text, metadata: $meta)) {
             // Abort before Workflow moves the target to its completed destination.
             throw new \RuntimeException('Translation engine returned empty text for ' . $target->key);
         }
