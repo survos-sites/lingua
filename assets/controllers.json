@@ -59,6 +59,10 @@
             "conditional-fields": {
                 "enabled": true,
                 "fetch": "lazy"
+            },
+            "init": {
+                "enabled": true,
+                "fetch": "lazy"
             }
         },
         "@survos/workflow-extras-bundle": {
