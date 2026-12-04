@@ -1,0 +1,19 @@
+# Where lingua's secrets live in Survos's OpenBao (kv/ mount). Names and paths only.
+# Without OpenBao, put your own values in .env.local as usual.
+# With `bao login` done: ~/sites/docker/bin/secrets-pull writes the local set into .env.local.
+local:
+  DEEPL_API_KEY: shared/deepl#api_key
+  LECTO_API_KEY: apps/lingua/core#lecto_api_key
+  LINGUA_WEBHOOK_SECRET: shared/lingua-webhook#secret
+prod:
+  APP_SECRET: apps/lingua/core#app_secret
+  BING_KEY: apps/lingua/core#bing_key
+  DATABASE_URL: apps/lingua/core#database_url
+  DEEPL_API_KEY: shared/deepl#api_key
+  INSPECTOR_INGESTION_KEY: apps/lingua/core#inspector_ingestion_key
+  LECTO_API_KEY: apps/lingua/core#lecto_api_key
+  LINGUA_RESULTS_DSN: apps/harvest/core#messenger_transport_dsn_rabbitmq
+  LINGUA_WEBHOOK_SECRET: shared/lingua-webhook#secret
+  MESSENGER_TRANSPORT_DSN_RABBITMQ: apps/lingua/core#messenger_transport_dsn_rabbitmq
+  RABBITMQ_URL: apps/harvest/core#rabbitmq_url
+  SYMFONY_DECRYPTION_SECRET: apps/lingua/core#symfony_decryption_secret
